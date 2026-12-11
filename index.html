@@ -1,0 +1,1001 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Space War - අභ්‍යවකාශ සටන</title>
+    <!-- Tailwind CSS for responsive layout & UI styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Orbitron for futuristic sci-fi numbers/titles & Noto Sans Sinhala for crisp Sinhala typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Sinhala:wght@400;600;700;800&family=Orbitron:wght@500;700;900&display=swap" rel="stylesheet">
+    
+    <style>
+        /* Custom Game Styling & Sci-Fi Effects */
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #030712;
+            font-family: 'Noto Sans Sinhala', 'Orbitron', sans-serif;
+            touch-action: none; /* Prevent default mobile swipe scrolling */
+        }
+
+        .font-sci-fi {
+            font-family: 'Orbitron', 'Noto Sans Sinhala', sans-serif;
+        }
+
+        /* Animated Neon Glow Button */
+        .btn-neon {
+            background: linear-gradient(135deg, #06b6d4 0%, #3b82f6 50%, #6366f1 100%);
+            box-shadow: 0 0 20px rgba(6, 182, 212, 0.5), inset 0 0 10px rgba(255, 255, 255, 0.3);
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn-neon:hover {
+            transform: translateY(-2px) scale(1.03);
+            box-shadow: 0 0 30px rgba(6, 182, 212, 0.8), inset 0 0 15px rgba(255, 255, 255, 0.5);
+        }
+
+        .btn-neon:active {
+            transform: translateY(1px) scale(0.98);
+        }
+
+        /* Danger Neon Button for Restart */
+        .btn-danger-neon {
+            background: linear-gradient(135deg, #f43f5e 0%, #e11d48 50%, #9f1239 100%);
+            box-shadow: 0 0 20px rgba(244, 63, 94, 0.5), inset 0 0 10px rgba(255, 255, 255, 0.3);
+            transition: all 0.25s ease;
+        }
+
+        .btn-danger-neon:hover {
+            transform: translateY(-2px) scale(1.03);
+            box-shadow: 0 0 30px rgba(244, 63, 94, 0.8), inset 0 0 15px rgba(255, 255, 255, 0.5);
+        }
+
+        /* Glassmorphism HUD & Overlays */
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.78);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(56, 189, 248, 0.3);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8), 0 0 30px rgba(56, 189, 248, 0.15);
+        }
+
+        .score-badge {
+            background: rgba(15, 23, 42, 0.75);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(34, 211, 238, 0.4);
+            box-shadow: 0 0 15px rgba(34, 211, 238, 0.25);
+        }
+
+        /* Subtle Pulse Animation for Title */
+        @keyframes titleGlow {
+            0%, 100% {
+                text-shadow: 0 0 15px rgba(56, 189, 248, 0.8), 0 0 30px rgba(99, 102, 241, 0.6);
+            }
+            50% {
+                text-shadow: 0 0 25px rgba(56, 189, 248, 1), 0 0 50px rgba(168, 85, 247, 0.8);
+            }
+        }
+
+        .title-glow {
+            animation: titleGlow 3s infinite ease-in-out;
+        }
+
+        /* Touch control buttons for mobile/tablet accessibility */
+        .touch-btn {
+            background: rgba(30, 41, 59, 0.65);
+            border: 1px solid rgba(56, 189, 248, 0.4);
+            backdrop-filter: blur(6px);
+            transition: background 0.1s, transform 0.1s;
+        }
+        .touch-btn:active {
+            background: rgba(56, 189, 248, 0.45);
+            transform: scale(0.93);
+        }
+    </style>
+</head>
+<body class="relative w-screen h-screen overflow-hidden bg-slate-950 text-white">
+
+    <!-- Main Game Canvas -->
+    <canvas id="gameCanvas" class="block w-full h-full cursor-crosshair"></canvas>
+
+    <!-- Top-Right Score HUD (ලකුණු පුවරුව - උඩ දකුණු පැත්ත) -->
+    <div id="hudContainer" class="fixed top-4 right-4 sm:top-6 sm:right-6 z-20 flex items-center gap-3 pointer-events-none">
+        <!-- Sound Toggle Button -->
+        <button id="soundToggleBtn" type="button" aria-label="Toggle Sound" 
+            class="pointer-events-auto score-badge p-2.5 sm:p-3 rounded-xl text-cyan-300 hover:text-white hover:border-cyan-300 transition">
+            <!-- Speaker On Icon -->
+            <svg id="soundOnIcon" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 sm:w-6 sm:h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+            </svg>
+            <!-- Speaker Muted Icon (Hidden by default) -->
+            <svg id="soundOffIcon" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 sm:w-6 sm:h-6 hidden text-rose-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
+            </svg>
+        </button>
+
+        <!-- Score Box -->
+        <div class="score-badge px-4 py-2 sm:px-6 sm:py-3 rounded-2xl flex items-center gap-3">
+            <div class="text-right">
+                <div class="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-cyan-300">
+                    ලකුණු / SCORE
+                </div>
+                <div id="scoreDisplay" class="font-sci-fi text-2xl sm:text-3xl font-black text-white tracking-wider leading-none mt-0.5">
+                    0
+                </div>
+            </div>
+            <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-cyan-500/20 border border-cyan-400/40 flex items-center justify-center text-cyan-300">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 sm:w-6 sm:h-6" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M12 2l2.9 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l7.1-1.01L12 2z"/>
+                </svg>
+            </div>
+        </div>
+    </div>
+
+    <!-- Top-Left High Score Badge -->
+    <div class="fixed top-4 left-4 sm:top-6 sm:left-6 z-20 pointer-events-none">
+        <div class="score-badge px-3.5 py-2 sm:px-5 sm:py-2.5 rounded-2xl flex items-center gap-2.5">
+            <span class="text-amber-400 text-lg">🏆</span>
+            <div>
+                <div class="text-[10px] sm:text-xs font-semibold text-slate-300">වැඩිම ලකුණු / BEST</div>
+                <div id="highScoreDisplay" class="font-sci-fi text-base sm:text-xl font-bold text-amber-300 leading-none">0</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Start Screen Overlay -->
+    <div id="startScreen" class="fixed inset-0 z-30 flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-sm transition-opacity duration-300">
+        <div class="glass-panel max-w-lg w-full rounded-3xl p-6 sm:p-10 text-center relative overflow-hidden">
+            <!-- Decorative top glow bar -->
+            <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-cyan-400 via-blue-500 to-purple-500"></div>
+
+            <!-- Spaceship Emblem -->
+            <div class="mx-auto w-20 h-20 mb-4 rounded-2xl bg-gradient-to-b from-cyan-500/20 to-blue-600/20 border border-cyan-400/40 flex items-center justify-center shadow-lg shadow-cyan-500/20">
+                <svg class="w-12 h-12 text-cyan-400 drop-shadow-[0_0_10px_rgba(34,211,238,0.8)]" viewBox="0 0 64 64" fill="none">
+                    <path d="M32 6L46 46L32 39L18 46L32 6Z" fill="url(#shipGrad)" stroke="#67e8f9" stroke-width="2.5" stroke-linejoin="round"/>
+                    <path d="M32 18L37 32H27L32 18Z" fill="#0f172a"/>
+                    <path d="M25 44L32 58L39 44" fill="#f97316"/>
+                    <defs>
+                        <linearGradient id="shipGrad" x1="32" y1="6" x2="32" y2="46" gradientUnits="userSpaceOnUse">
+                            <stop stop-color="#38bdf8"/>
+                            <stop offset="1" stop-color="#1d4ed8"/>
+                        </linearGradient>
+                    </defs>
+                </svg>
+            </div>
+
+            <h1 class="font-sci-fi text-3xl sm:text-5xl font-black tracking-wider text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 via-white to-blue-400 title-glow mb-1">
+                SPACE WAR
+            </h1>
+            <h2 class="text-xl sm:text-2xl font-bold text-cyan-300 mb-5">
+                අභ්‍යවකාශ සටන
+            </h2>
+
+            <!-- Instructions Card -->
+            <div class="bg-slate-900/70 border border-slate-700/70 rounded-2xl p-4 sm:p-5 mb-7 text-left space-y-3 text-sm sm:text-base text-slate-200">
+                <div class="flex items-start gap-3">
+                    <span class="px-2 py-0.5 rounded bg-cyan-500/20 border border-cyan-400/40 text-cyan-300 font-sci-fi text-xs font-bold shrink-0 mt-0.5">◀ ▶</span>
+                    <p><strong class="text-white">Arrow Keys:</strong> යානය වමට සහ දකුණට චලනය කරන්න (Move Left & Right).</p>
+                </div>
+                <div class="flex items-start gap-3">
+                    <span class="px-2 py-0.5 rounded bg-cyan-500/20 border border-cyan-400/40 text-cyan-300 font-sci-fi text-xs font-bold shrink-0 mt-0.5">CLICK</span>
+                    <p><strong class="text-white">Mouse Click:</strong> ග්‍රාහක කැබලි වලට වෙඩි තබන්න (Fire Laser).</p>
+                </div>
+                <div class="flex items-start gap-3">
+                    <span class="px-2 py-0.5 rounded bg-rose-500/20 border border-rose-400/40 text-rose-300 font-sci-fi text-xs font-bold shrink-0 mt-0.5">⚠️</span>
+                    <p><strong class="text-rose-300">අවවාදයයි:</strong> එක ග්‍රාහක කැබැල්ලක් හෝ තිරයේ පහළට පැමිණියහොත් ක්‍රීඩාව අවසන් වේ!</p>
+                </div>
+            </div>
+
+            <!-- Start Button -->
+            <button id="startBtn" type="button" class="btn-neon w-full py-4 px-8 rounded-2xl font-bold text-lg sm:text-xl text-white tracking-wide cursor-pointer flex flex-col items-center justify-center">
+                <span>ආරම්භ කරන්න</span>
+                <span class="font-sci-fi text-xs tracking-widest uppercase text-cyan-100 mt-0.5">START GAME</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Game Over Overlay -->
+    <div id="gameOverScreen" class="fixed inset-0 z-30 hidden items-center justify-center p-4 bg-slate-950/75 backdrop-blur-md transition-opacity duration-300">
+        <div class="glass-panel max-w-md w-full rounded-3xl p-6 sm:p-9 text-center relative overflow-hidden border-rose-500/40">
+            <div class="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-rose-500 via-amber-500 to-rose-500"></div>
+
+            <div class="w-16 h-16 mx-auto mb-3 rounded-full bg-rose-500/20 border border-rose-400/50 flex items-center justify-center text-3xl">
+                💥
+            </div>
+
+            <h2 class="font-sci-fi text-3xl sm:text-4xl font-black text-rose-400 tracking-wider mb-1">
+                GAME OVER
+            </h2>
+            <p class="text-lg sm:text-xl font-bold text-slate-200 mb-2">
+                ක්‍රීඩාව අවසන්!
+            </p>
+            <p id="gameOverReason" class="text-xs sm:text-sm text-rose-200/90 mb-6">
+                ග්‍රාහක කැබැල්ලක් පෘථිවි සීමාවට ළඟා විය!
+            </p>
+
+            <!-- Final Score Card -->
+            <div class="bg-slate-900/80 border border-slate-700/80 rounded-2xl p-5 mb-7">
+                <div class="text-xs uppercase tracking-widest text-cyan-300 font-semibold mb-1">
+                    ඔබ ලබාගත් ලකුණු / FINAL SCORE
+                </div>
+                <div id="finalScoreDisplay" class="font-sci-fi text-5xl font-black text-white drop-shadow-[0_0_12px_rgba(56,189,248,0.6)]">
+                    0
+                </div>
+                <div id="newRecordBadge" class="hidden mt-2 inline-block px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-300 text-xs font-bold">
+                    🎉 නව වාර්තාවක්! (NEW HIGH SCORE!)
+                </div>
+            </div>
+
+            <!-- Restart Button -->
+            <button id="restartBtn" type="button" class="btn-danger-neon w-full py-4 px-8 rounded-2xl font-bold text-lg sm:text-xl text-white tracking-wide cursor-pointer flex flex-col items-center justify-center">
+                <span>නැවත ක්‍රීඩා කරන්න</span>
+                <span class="font-sci-fi text-xs tracking-widest uppercase text-rose-100 mt-0.5">PLAY AGAIN</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Mobile / Touch On-Screen Controls (Visible on touch/small devices for extra accessibility) -->
+    <div id="mobileControls" class="fixed bottom-4 left-4 right-4 z-20 flex justify-between items-center pointer-events-none md:hidden">
+        <div class="flex gap-3 pointer-events-auto">
+            <button id="touchLeftBtn" type="button" aria-label="Move Left" class="touch-btn w-16 h-16 rounded-2xl flex items-center justify-center text-cyan-300 active:text-white">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+                </svg>
+            </button>
+            <button id="touchRightBtn" type="button" aria-label="Move Right" class="touch-btn w-16 h-16 rounded-2xl flex items-center justify-center text-cyan-300 active:text-white">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                </svg>
+            </button>
+        </div>
+        <button id="touchFireBtn" type="button" aria-label="Fire Laser" class="pointer-events-auto touch-btn px-6 h-16 rounded-2xl flex items-center justify-center gap-2 text-rose-300 border-rose-400/50 font-bold">
+            <span>🔥</span>
+            <span class="font-sci-fi text-sm">FIRE</span>
+        </button>
+    </div>
+
+    <script>
+        /**
+         * Space War Game (අභ්‍යවකාශ සටන)
+         * Built with HTML5 Canvas, Vanilla JS, and Web Audio API
+         */
+        (() => {
+            // --- DOM Elements ---
+            const canvas = document.getElementById('gameCanvas');
+            const ctx = canvas.getContext('2d');
+            const startScreen = document.getElementById('startScreen');
+            const gameOverScreen = document.getElementById('gameOverScreen');
+            const startBtn = document.getElementById('startBtn');
+            const restartBtn = document.getElementById('restartBtn');
+            const scoreDisplay = document.getElementById('scoreDisplay');
+            const highScoreDisplay = document.getElementById('highScoreDisplay');
+            const finalScoreDisplay = document.getElementById('finalScoreDisplay');
+            const newRecordBadge = document.getElementById('newRecordBadge');
+            const gameOverReason = document.getElementById('gameOverReason');
+            const soundToggleBtn = document.getElementById('soundToggleBtn');
+            const soundOnIcon = document.getElementById('soundOnIcon');
+            const soundOffIcon = document.getElementById('soundOffIcon');
+
+            // Mobile Touch Buttons
+            const touchLeftBtn = document.getElementById('touchLeftBtn');
+            const touchRightBtn = document.getElementById('touchRightBtn');
+            const touchFireBtn = document.getElementById('touchFireBtn');
+
+            // --- Game State ---
+            let gameState = 'START'; // 'START', 'PLAYING', 'GAMEOVER'
+            let score = 0;
+            let highScore = parseInt(localStorage.getItem('spaceWarHighScore') || '0', 10);
+            highScoreDisplay.textContent = highScore;
+
+            let width = window.innerWidth;
+            let height = window.innerHeight;
+            let lastTime = 0;
+            let spawnTimer = 0;
+            let screenShake = 0;
+
+            // --- Sound Synthesizer (Web Audio API - No external audio files needed) ---
+            let soundEnabled = true;
+            let audioCtx = null;
+
+            function initAudio() {
+                if (!audioCtx) {
+                    const AudioContext = window.AudioContext || window.webkitAudioContext;
+                    if (AudioContext) {
+                        audioCtx = new AudioContext();
+                    }
+                }
+                if (audioCtx && audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+            }
+
+            function playLaserSound() {
+                if (!soundEnabled || !audioCtx) return;
+                try {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(880, audioCtx.currentTime);
+                    osc.frequency.exponentialRampToValueAtTime(140, audioCtx.currentTime + 0.14);
+
+                    gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.14);
+
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start();
+                    osc.stop(audioCtx.currentTime + 0.14);
+                } catch (e) { /* Ignore audio errors */ }
+            }
+
+            function playExplosionSound() {
+                if (!soundEnabled || !audioCtx) return;
+                try {
+                    const bufferSize = audioCtx.sampleRate * 0.25;
+                    const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+                    const data = buffer.getChannelData(0);
+                    for (let i = 0; i < bufferSize; i++) {
+                        data[i] = Math.random() * 2 - 1;
+                    }
+
+                    const noise = audioCtx.createBufferSource();
+                    noise.buffer = buffer;
+
+                    const filter = audioCtx.createBiquadFilter();
+                    filter.type = 'lowpass';
+                    filter.frequency.setValueAtTime(600, audioCtx.currentTime);
+                    filter.frequency.exponentialRampToValueAtTime(80, audioCtx.currentTime + 0.25);
+
+                    const gain = audioCtx.createGain();
+                    gain.gain.setValueAtTime(0.22, audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.25);
+
+                    noise.connect(filter);
+                    filter.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    noise.start();
+                } catch (e) { /* Ignore audio errors */ }
+            }
+
+            function playGameOverSound() {
+                if (!soundEnabled || !audioCtx) return;
+                try {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(320, audioCtx.currentTime);
+                    osc.frequency.linearRampToValueAtTime(75, audioCtx.currentTime + 0.65);
+
+                    gain.gain.setValueAtTime(0.25, audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.65);
+
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start();
+                    osc.stop(audioCtx.currentTime + 0.65);
+                } catch (e) { /* Ignore audio errors */ }
+            }
+
+            // Toggle sound button handler
+            soundToggleBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                soundEnabled = !soundEnabled;
+                soundOnIcon.classList.toggle('hidden', !soundEnabled);
+                soundOffIcon.classList.toggle('hidden', soundEnabled);
+                if (soundEnabled) initAudio();
+            });
+
+            // --- Input State ---
+            const keys = {
+                ArrowLeft: false,
+                ArrowRight: false
+            };
+
+            // --- Entities ---
+            let stars = [];
+            let bullets = [];
+            let asteroids = [];
+            let particles = [];
+            let floatingTexts = [];
+
+            // Player Spaceship Object
+            const player = {
+                x: width / 2,
+                y: height - 90,
+                width: 54,
+                height: 62,
+                speed: 520, // pixels per second
+                thrusterPhase: 0,
+                recoil: 0
+            };
+
+            // --- Responsive Canvas Resizing ---
+            function resizeCanvas() {
+                width = window.innerWidth;
+                height = window.innerHeight;
+                canvas.width = width;
+                canvas.height = height;
+
+                // Adjust player vertical position so it stays cleanly above bottom edge (and mobile buttons if small screen)
+                const bottomOffset = width < 768 ? 115 : 85;
+                player.y = height - bottomOffset;
+
+                // Keep player within horizontal bounds after resize
+                const halfW = player.width / 2;
+                if (player.x < halfW + 10) player.x = halfW + 10;
+                if (player.x > width - halfW - 10) player.x = width - halfW - 10;
+
+                // Re-populate stars if empty or screen expanded significantly
+                if (stars.length === 0) {
+                    initStars();
+                }
+            }
+
+            // Create Starfield Background
+            function initStars() {
+                stars = [];
+                const starCount = Math.min(180, Math.floor((width * height) / 7000));
+                for (let i = 0; i < starCount; i++) {
+                    stars.push({
+                        x: Math.random() * width,
+                        y: Math.random() * height,
+                        size: Math.random() * 2 + 0.5,
+                        speed: Math.random() * 45 + 15,
+                        alpha: Math.random() * 0.8 + 0.2,
+                        twinkleSpeed: Math.random() * 3 + 1
+                    });
+                }
+            }
+
+            window.addEventListener('resize', resizeCanvas);
+            resizeCanvas();
+
+            // --- Game Controls ---
+            window.addEventListener('keydown', (e) => {
+                if (e.code === 'ArrowLeft' || e.key === 'ArrowLeft') {
+                    keys.ArrowLeft = true;
+                }
+                if (e.code === 'ArrowRight' || e.key === 'ArrowRight') {
+                    keys.ArrowRight = true;
+                }
+                // Optional Spacebar shoot support alongside Mouse Click
+                if (e.code === 'Space' && gameState === 'PLAYING') {
+                    e.preventDefault();
+                    fireBullet();
+                }
+            });
+
+            window.addEventListener('keyup', (e) => {
+                if (e.code === 'ArrowLeft' || e.key === 'ArrowLeft') {
+                    keys.ArrowLeft = false;
+                }
+                if (e.code === 'ArrowRight' || e.key === 'ArrowRight') {
+                    keys.ArrowRight = false;
+                }
+            });
+
+            // Mouse Click anywhere on Canvas fires laser
+            canvas.addEventListener('mousedown', (e) => {
+                if (e.button === 0 && gameState === 'PLAYING') {
+                    fireBullet();
+                }
+            });
+
+            // Mobile Touch Controls
+            const bindHold = (btn, keyName) => {
+                btn.addEventListener('touchstart', (e) => {
+                    e.preventDefault();
+                    keys[keyName] = true;
+                }, { passive: false });
+                btn.addEventListener('touchend', (e) => {
+                    e.preventDefault();
+                    keys[keyName] = false;
+                }, { passive: false });
+                btn.addEventListener('touchcancel', () => {
+                    keys[keyName] = false;
+                });
+            };
+            bindHold(touchLeftBtn, 'ArrowLeft');
+            bindHold(touchRightBtn, 'ArrowRight');
+
+            touchFireBtn.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                if (gameState === 'PLAYING') fireBullet();
+            }, { passive: false });
+
+            // --- Core Gameplay Actions ---
+            function fireBullet() {
+                initAudio();
+                playLaserSound();
+                player.recoil = 6; // Subtle visual recoil
+
+                bullets.push({
+                    x: player.x,
+                    y: player.y - player.height / 2,
+                    width: 5,
+                    height: 22,
+                    speed: 820,
+                    color: '#22d3ee'
+                });
+            }
+
+            // Generate Procedural Jagged Asteroid Polygon
+            function createAsteroidShape(radius) {
+                const vertices = [];
+                const numPoints = Math.floor(Math.random() * 5) + 9; // 9 to 13 corners
+                for (let i = 0; i < numPoints; i++) {
+                    const angle = (i / numPoints) * Math.PI * 2;
+                    const variance = 0.76 + Math.random() * 0.36; // Jagged rock look
+                    vertices.push({
+                        x: Math.cos(angle) * radius * variance,
+                        y: Math.sin(angle) * radius * variance
+                    });
+                }
+
+                // Generate surface craters
+                const craters = [];
+                const craterCount = Math.floor(Math.random() * 3) + 2;
+                for (let c = 0; c < craterCount; c++) {
+                    const cAngle = Math.random() * Math.PI * 2;
+                    const cDist = Math.random() * (radius * 0.45);
+                    craters.push({
+                        x: Math.cos(cAngle) * cDist,
+                        y: Math.sin(cAngle) * cDist,
+                        r: radius * (0.12 + Math.random() * 0.14)
+                    });
+                }
+
+                return { vertices, craters };
+            }
+
+            function spawnAsteroid() {
+                const radius = Math.random() * 18 + 20; // Radius between 20px and 38px
+                const margin = radius + 24;
+                const x = Math.random() * (width - margin * 2) + margin;
+
+                // Gradual difficulty scaling based on score
+                const difficultyMultiplier = 1 + Math.min(score * 0.025, 1.8);
+                const baseSpeed = (Math.random() * 75 + 115) * difficultyMultiplier;
+
+                const shape = createAsteroidShape(radius);
+
+                // Warm rocky/meteorite color palette
+                const palettes = [
+                    { fill: '#57534e', stroke: '#a8a29e', crater: '#44403c' },
+                    { fill: '#64584c', stroke: '#d6c7b2', crater: '#4a4036' },
+                    { fill: '#475569', stroke: '#94a3b8', crater: '#334155' }
+                ];
+                const palette = palettes[Math.floor(Math.random() * palettes.length)];
+
+                asteroids.push({
+                    x,
+                    y: -radius - 10,
+                    radius,
+                    speed: baseSpeed,
+                    rotation: Math.random() * Math.PI * 2,
+                    rotationSpeed: (Math.random() - 0.5) * 2.2,
+                    vertices: shape.vertices,
+                    craters: shape.craters,
+                    palette
+                });
+            }
+
+            function createExplosion(x, y, color = '#fb923c') {
+                const count = 22;
+                for (let i = 0; i < count; i++) {
+                    const angle = Math.random() * Math.PI * 2;
+                    const speed = Math.random() * 240 + 60;
+                    particles.push({
+                        x,
+                        y,
+                        vx: Math.cos(angle) * speed,
+                        vy: Math.sin(angle) * speed,
+                        size: Math.random() * 4 + 2,
+                        alpha: 1,
+                        decay: Math.random() * 1.8 + 1.2,
+                        color: i % 3 === 0 ? '#fef08a' : (i % 2 === 0 ? color : '#ef4444')
+                    });
+                }
+
+                // Floating "+1" Score indicator
+                floatingTexts.push({
+                    x,
+                    y,
+                    text: '+1',
+                    alpha: 1,
+                    vy: -65
+                });
+            }
+
+            // --- Game Lifecycle Management ---
+            function startGame() {
+                initAudio();
+                score = 0;
+                scoreDisplay.textContent = '0';
+                bullets = [];
+                asteroids = [];
+                particles = [];
+                floatingTexts = [];
+                spawnTimer = 0.4; // Spawn first asteroid quickly after starting
+                screenShake = 0;
+
+                player.x = width / 2;
+                resizeCanvas();
+
+                gameState = 'PLAYING';
+                startScreen.classList.add('hidden');
+                gameOverScreen.classList.add('hidden');
+                gameOverScreen.classList.remove('flex');
+
+                // Spawn an initial asteroid right away so player sees action immediately
+                spawnAsteroid();
+            }
+
+            function triggerGameOver(reasonText) {
+                if (gameState === 'GAMEOVER') return;
+                gameState = 'GAMEOVER';
+                playGameOverSound();
+                screenShake = 14;
+
+                // Update High Score if beaten
+                let isNewRecord = false;
+                if (score > highScore) {
+                    highScore = score;
+                    localStorage.setItem('spaceWarHighScore', highScore.toString());
+                    highScoreDisplay.textContent = highScore;
+                    isNewRecord = true;
+                }
+
+                finalScoreDisplay.textContent = score;
+                gameOverReason.textContent = reasonText;
+                newRecordBadge.classList.toggle('hidden', !isNewRecord);
+
+                gameOverScreen.classList.remove('hidden');
+                gameOverScreen.classList.add('flex');
+            }
+
+            startBtn.addEventListener('click', startGame);
+            restartBtn.addEventListener('click', startGame);
+
+            // --- Update Simulation ---
+            function update(dt) {
+                // Always animate background stars
+                for (let star of stars) {
+                    star.y += star.speed * dt;
+                    if (star.y > height) {
+                        star.y = 0;
+                        star.x = Math.random() * width;
+                    }
+                }
+
+                // Decay screen shake
+                if (screenShake > 0) {
+                    screenShake = Math.max(0, screenShake - dt * 35);
+                }
+
+                // Update particles even after Game Over for dramatic effect
+                for (let i = particles.length - 1; i >= 0; i--) {
+                    const p = particles[i];
+                    p.x += p.vx * dt;
+                    p.y += p.vy * dt;
+                    p.alpha -= p.decay * dt;
+                    if (p.alpha <= 0) {
+                        particles.splice(i, 1);
+                    }
+                }
+
+                for (let i = floatingTexts.length - 1; i >= 0; i--) {
+                    const ft = floatingTexts[i];
+                    ft.y += ft.vy * dt;
+                    ft.alpha -= 1.3 * dt;
+                    if (ft.alpha <= 0) {
+                        floatingTexts.splice(i, 1);
+                    }
+                }
+
+                if (gameState !== 'PLAYING') return;
+
+                // 1. Update Player Horizontal Movement
+                player.thrusterPhase += dt * 25;
+                if (player.recoil > 0) {
+                    player.recoil = Math.max(0, player.recoil - dt * 30);
+                }
+
+                if (keys.ArrowLeft) {
+                    player.x -= player.speed * dt;
+                }
+                if (keys.ArrowRight) {
+                    player.x += player.speed * dt;
+                }
+
+                // Clamp spaceship within screen bounds
+                const halfShip = player.width / 2 + 8;
+                if (player.x < halfShip) player.x = halfShip;
+                if (player.x > width - halfShip) player.x = width - halfShip;
+
+                // 2. Spawn Falling Asteroids
+                spawnTimer -= dt;
+                if (spawnTimer <= 0) {
+                    spawnAsteroid();
+                    // Gradually decrease spawn interval as score rises (from 1.45s down to 0.55s)
+                    const baseInterval = Math.max(0.55, 1.45 - score * 0.022);
+                    spawnTimer = baseInterval * (0.8 + Math.random() * 0.4);
+                }
+
+                // 3. Update Bullets
+                for (let i = bullets.length - 1; i >= 0; i--) {
+                    const b = bullets[i];
+                    b.y -= b.speed * dt;
+                    if (b.y + b.height < 0) {
+                        bullets.splice(i, 1);
+                    }
+                }
+
+                // 4. Update Asteroids & Check Collisions
+                for (let i = asteroids.length - 1; i >= 0; i--) {
+                    const ast = asteroids[i];
+                    ast.y += ast.speed * dt;
+                    ast.rotation += ast.rotationSpeed * dt;
+
+                    // Check Bullet vs Asteroid Collision
+                    let destroyed = false;
+                    for (let j = bullets.length - 1; j >= 0; j--) {
+                        const b = bullets[j];
+                        // Circle-to-point/box distance check
+                        const dx = b.x - ast.x;
+                        const dy = (b.y + b.height * 0.3) - ast.y;
+                        const dist = Math.hypot(dx, dy);
+
+                        if (dist < ast.radius + b.width) {
+                            // Hit! Remove bullet & asteroid, add 1 point
+                            bullets.splice(j, 1);
+                            asteroids.splice(i, 1);
+                            destroyed = true;
+
+                            score += 1;
+                            scoreDisplay.textContent = score;
+                            playExplosionSound();
+                            createExplosion(ast.x, ast.y);
+                            screenShake = 5;
+                            break;
+                        }
+                    }
+
+                    if (destroyed) continue;
+
+                    // Check Asteroid vs Player Spaceship Collision
+                    const shipDx = player.x - ast.x;
+                    const shipDy = player.y - ast.y;
+                    const shipDist = Math.hypot(shipDx, shipDy);
+                    if (shipDist < ast.radius + player.width * 0.38) {
+                        createExplosion(player.x, player.y, '#38bdf8');
+                        triggerGameOver('ග්‍රාහක කැබැල්ලක් ඔබේ ගුවන් යානයේ ගැටුණි!');
+                        return;
+                    }
+
+                    // Check Game Over Condition: Asteroid reaches bottom of the window
+                    if (ast.y + ast.radius >= height) {
+                        createExplosion(ast.x, height - 10, '#f43f5e');
+                        triggerGameOver('ග්‍රාහක කැබැල්ලක් තිරයේ පහළට පැමිණියේය!');
+                        return;
+                    }
+                }
+            }
+
+            // --- Rendering ---
+            function drawPlayerShip() {
+                const drawY = player.y + player.recoil;
+                ctx.save();
+                ctx.translate(player.x, drawY);
+
+                // Engine Thruster Flame
+                const flameHeight = 18 + Math.sin(player.thrusterPhase) * 6;
+                const gradFlame = ctx.createLinearGradient(0, player.height / 2 - 6, 0, player.height / 2 + flameHeight);
+                gradFlame.addColorStop(0, '#ffffff');
+                gradFlame.addColorStop(0.35, '#38bdf8');
+                gradFlame.addColorStop(0.8, '#f97316');
+                gradFlame.addColorStop(1, 'rgba(249, 115, 22, 0)');
+
+                ctx.beginPath();
+                ctx.moveTo(-10, player.height / 2 - 8);
+                ctx.lineTo(0, player.height / 2 + flameHeight);
+                ctx.lineTo(10, player.height / 2 - 8);
+                ctx.closePath();
+                ctx.fillStyle = gradFlame;
+                ctx.fill();
+
+                // Left & Right Wing Laser Cannons
+                ctx.fillStyle = '#0284c7';
+                ctx.fillRect(-player.width / 2 + 4, 2, 5, 18);
+                ctx.fillRect(player.width / 2 - 9, 2, 5, 18);
+
+                // Main Sleek Fighter Hull
+                const hullGrad = ctx.createLinearGradient(0, -player.height / 2, 0, player.height / 2);
+                hullGrad.addColorStop(0, '#e0f2fe');
+                hullGrad.addColorStop(0.45, '#38bdf8');
+                hullGrad.addColorStop(1, '#1e3a8a');
+
+                ctx.beginPath();
+                ctx.moveTo(0, -player.height / 2); // Nose tip
+                ctx.lineTo(player.width / 2, player.height / 2 - 6); // Right wingtip
+                ctx.lineTo(14, player.height / 2 - 12);
+                ctx.lineTo(0, player.height / 2 - 4);
+                ctx.lineTo(-14, player.height / 2 - 12);
+                ctx.lineTo(-player.width / 2, player.height / 2 - 6); // Left wingtip
+                ctx.closePath();
+
+                ctx.fillStyle = hullGrad;
+                ctx.shadowColor = '#38bdf8';
+                ctx.shadowBlur = 14;
+                ctx.fill();
+
+                ctx.lineWidth = 2;
+                ctx.strokeStyle = '#bae6fd';
+                ctx.stroke();
+
+                // Reset shadow for crisp cockpit
+                ctx.shadowBlur = 0;
+
+                // Glowing Cockpit Canopy
+                const cockpitGrad = ctx.createLinearGradient(0, -14, 0, 12);
+                cockpitGrad.addColorStop(0, '#0f172a');
+                cockpitGrad.addColorStop(1, '#0284c7');
+
+                ctx.beginPath();
+                ctx.ellipse(0, -2, 7, 14, 0, 0, Math.PI * 2);
+                ctx.fillStyle = cockpitGrad;
+                ctx.fill();
+                ctx.lineWidth = 1.5;
+                ctx.strokeStyle = '#7dd3fc';
+                ctx.stroke();
+
+                ctx.restore();
+            }
+
+            function drawAsteroid(ast) {
+                ctx.save();
+                ctx.translate(ast.x, ast.y);
+                ctx.rotate(ast.rotation);
+
+                // Rocky Polygon Body
+                ctx.beginPath();
+                ast.vertices.forEach((v, idx) => {
+                    if (idx === 0) ctx.moveTo(v.x, v.y);
+                    else ctx.lineTo(v.x, v.y);
+                });
+                ctx.closePath();
+
+                ctx.fillStyle = ast.palette.fill;
+                ctx.fill();
+
+                ctx.lineWidth = 2.5;
+                ctx.strokeStyle = ast.palette.stroke;
+                ctx.stroke();
+
+                // Surface Craters
+                ctx.fillStyle = ast.palette.crater;
+                for (let c of ast.craters) {
+                    ctx.beginPath();
+                    ctx.arc(c.x, c.y, c.r, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                ctx.restore();
+            }
+
+            function draw() {
+                // Deep Space Gradient Background
+                const bgGrad = ctx.createRadialGradient(width / 2, height / 2, 50, width / 2, height / 2, Math.max(width, height));
+                bgGrad.addColorStop(0, '#0b1120');
+                bgGrad.addColorStop(1, '#020617');
+                ctx.fillStyle = bgGrad;
+                ctx.fillRect(0, 0, width, height);
+
+                ctx.save();
+                // Apply subtle screen shake on impact
+                if (screenShake > 0) {
+                    const sx = (Math.random() - 0.5) * screenShake;
+                    const sy = (Math.random() - 0.5) * screenShake;
+                    ctx.translate(sx, sy);
+                }
+
+                // 1. Draw Twinkling Stars
+                for (let star of stars) {
+                    ctx.fillStyle = `rgba(226, 232, 240, ${star.alpha})`;
+                    ctx.beginPath();
+                    ctx.arc(star.x, star.y, star.size, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                // Subtle Bottom Danger Horizon Line
+                const lineGrad = ctx.createLinearGradient(0, 0, width, 0);
+                lineGrad.addColorStop(0, 'rgba(244, 63, 94, 0)');
+                lineGrad.addColorStop(0.5, 'rgba(244, 63, 94, 0.35)');
+                lineGrad.addColorStop(1, 'rgba(244, 63, 94, 0)');
+                ctx.fillStyle = lineGrad;
+                ctx.fillRect(0, height - 3, width, 3);
+
+                // 2. Draw Glowing Neon Bullets
+                for (let b of bullets) {
+                    ctx.save();
+                    ctx.shadowColor = '#22d3ee';
+                    ctx.shadowBlur = 12;
+                    ctx.fillStyle = '#a5f3fc';
+                    ctx.beginPath();
+                    ctx.roundRect(b.x - b.width / 2, b.y, b.width, b.height, 3);
+                    ctx.fill();
+                    ctx.restore();
+                }
+
+                // 3. Draw Falling Asteroids
+                for (let ast of asteroids) {
+                    drawAsteroid(ast);
+                }
+
+                // 4. Draw Player Spaceship
+                if (gameState !== 'GAMEOVER') {
+                    drawPlayerShip();
+                }
+
+                // 5. Draw Explosion Particles
+                for (let p of particles) {
+                    ctx.save();
+                    ctx.globalAlpha = Math.max(0, p.alpha);
+                    ctx.fillStyle = p.color;
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                }
+
+                // 6. Draw Floating "+1" Text
+                for (let ft of floatingTexts) {
+                    ctx.save();
+                    ctx.globalAlpha = Math.max(0, ft.alpha);
+                    ctx.font = '900 22px Orbitron, sans-serif';
+                    ctx.fillStyle = '#38bdf8';
+                    ctx.textAlign = 'center';
+                    ctx.shadowColor = '#0284c7';
+                    ctx.shadowBlur = 8;
+                    ctx.fillText(ft.text, ft.x, ft.y);
+                    ctx.restore();
+                }
+
+                ctx.restore();
+            }
+
+            // --- Main 60FPS Animation Loop ---
+            function gameLoop(timestamp) {
+                if (!lastTime) lastTime = timestamp;
+                const dt = Math.min((timestamp - lastTime) / 1000, 0.1); // Cap delta time for tab switching stability
+                lastTime = timestamp;
+
+                update(dt);
+                draw();
+
+                requestAnimationFrame(gameLoop);
+            }
+
+            // Start the render loop on window load
+            window.onload = function () {
+                requestAnimationFrame(gameLoop);
+            };
+        })();
+    </script>
+</body>
+</html>
